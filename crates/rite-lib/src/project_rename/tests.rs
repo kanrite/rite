@@ -188,7 +188,7 @@ fn renames_everything_on_a_local_origin() {
     assert!(!repos.contains("/demo/"), "{repos}");
     let trust = Config::load_from(&setup.machine.trust());
     assert_eq!(
-        trust.get(&tickets.join("tasks").display().to_string()),
+        trust.get(&crate::project_trust::key_of(&tickets.join("tasks"))),
         Some("acme")
     );
     let config = Config::load_from(&setup.machine.settings());
@@ -259,7 +259,7 @@ fn a_teammate_catches_up_with_the_same_command() {
     );
     let trust = Config::load_from(&theirs.machine.trust());
     assert_eq!(
-        trust.get(&tickets.join("tasks").display().to_string()),
+        trust.get(&crate::project_trust::key_of(&tickets.join("tasks"))),
         Some("acme")
     );
 }
