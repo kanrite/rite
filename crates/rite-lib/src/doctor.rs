@@ -679,10 +679,22 @@ fn signing(git: &dyn Fn(&[&str]) -> Option<String>) -> Vec<Finding> {
     Vec::new()
 }
 
-/// Organisations and repositories KanRite's own projects were renamed
-/// from: GitHub redirects the old URLs, but a remote should name the real
-/// one. `(old, new)`, matched on the path of a remote URL.
+/// Organisations and repositories KanRite's own projects were renamed or
+/// moved from: GitHub redirects the old URLs, but a remote should name the
+/// real one. `(old, new)`, matched on the path of a remote URL.
 const OLD_ORGS: [&str; 2] = ["agile-md", "agilerite"];
+const NEW_ORG: &str = "oberiworks-open";
+/// The organisation KanRite left for `NEW_ORG` (ticket 419). Only the
+/// repositories that moved are renamed: its others stay where they are.
+const LEFT_ORG: &str = "KanRite";
+const MOVED_REPOS: [&str; 6] = [
+    "rite",
+    "kanrite-tickets",
+    "kanrite-documents",
+    "rite-multi-user-test",
+    "rite-multi-user-test-tickets",
+    "rite-multi-user-test-documents",
+];
 const OLD_REPOS: [(&str, &str); 6] = [
     ("amd", "rite"),
     ("agile-md-tickets", "kanrite-tickets"),
@@ -704,7 +716,8 @@ fn renamed_remote(url: &str) -> Option<String> {
         (&url[..url.len() - rest.len()], rest)
     };
     let (org, repo) = path.split_once('/')?;
-    if !OLD_ORGS.iter().any(|old| org.eq_ignore_ascii_case(old)) {
+    let old_org = OLD_ORGS.iter().any(|old| org.eq_ignore_ascii_case(old));
+    if !old_org && !org.eq_ignore_ascii_case(LEFT_ORG) {
         return None;
     }
     let (repo, dot_git) = match repo.strip_suffix(".git") {
@@ -715,7 +728,14 @@ fn renamed_remote(url: &str) -> Option<String> {
         .iter()
         .find(|(old, _)| repo.eq_ignore_ascii_case(old))
         .map_or(repo, |(_, new)| *new);
-    Some(format!("{head}KanRite/{repo}{dot_git}"))
+    if !old_org
+        && !MOVED_REPOS
+            .iter()
+            .any(|moved| repo.eq_ignore_ascii_case(moved))
+    {
+        return None;
+    }
+    Some(format!("{head}{NEW_ORG}/{repo}{dot_git}"))
 }
 
 fn remotes_renamed(state: &State) -> Vec<Finding> {
@@ -1782,17 +1802,22 @@ mod tests {
         let renamed = renamed_remote;
         assert_eq!(
             renamed("git@github.com:agile-md/amd.git").as_deref(),
-            Some("git@github.com:KanRite/rite.git")
+            Some("git@github.com:oberiworks-open/rite.git")
         );
         assert_eq!(
             renamed("https://github.com/agilerite/agilerite-tickets").as_deref(),
-            Some("https://github.com/KanRite/kanrite-tickets")
+            Some("https://github.com/oberiworks-open/kanrite-tickets")
         );
         assert_eq!(
             renamed("git@github.com:agile-md/other.git").as_deref(),
-            Some("git@github.com:KanRite/other.git")
+            Some("git@github.com:oberiworks-open/other.git")
         );
-        assert_eq!(renamed("git@github.com:KanRite/rite.git"), None);
+        assert_eq!(
+            renamed("git@github.com:KanRite/rite.git").as_deref(),
+            Some("git@github.com:oberiworks-open/rite.git")
+        );
+        assert_eq!(renamed("git@github.com:kanrite/.github.git"), None);
+        assert_eq!(renamed("git@github.com:oberiworks-open/rite.git"), None);
         assert_eq!(renamed("git@github.com:someone/amd.git"), None);
         assert_eq!(renamed("git@example.com:agile-md/amd.git"), None);
     }
@@ -1823,12 +1848,9 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert!(found[0].title.starts_with("acme-tickets"));
         assert!(
-            found[0]
-                .fix
-                .as_ref()
-                .unwrap()
-                .command
-                .ends_with("remote set-url origin git@github.com:KanRite/kanrite-tickets.git")
+            found[0].fix.as_ref().unwrap().command.ends_with(
+                "remote set-url origin git@github.com:oberiworks-open/kanrite-tickets.git"
+            )
         );
     }
 

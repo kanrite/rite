@@ -21,7 +21,7 @@ members = [
 version = "5.3.0"
 edition = "2024"
 rust-version = "1.88"
-repository = "https://github.com/kanrite/rite"
+repository = "https://github.com/oberiworks-open/rite"
 license = "Apache-2.0"
 
 [workspace.dependencies]
