@@ -156,11 +156,11 @@ fn renames_everything_on_a_local_origin() {
     assert!(root.join("origins/acme-documents.git").is_dir());
     assert!(!root.join("origins/demo-tickets.git").exists());
     // The folders, the holding one included (it's named after the project).
-    let dir = root.join("work/acme");
+    let dir = root.join("work").join("acme");
     let tickets = dir.join("acme-tickets");
     assert!(tickets.join("tasks").is_dir());
     assert!(dir.join("acme-documents/README.md").is_file());
-    assert!(!root.join("work/demo").exists());
+    assert!(!root.join("work").join("demo").exists());
     // Each clone's origin.
     assert!(git(&tickets, &["remote", "get-url", "origin"]).ends_with("acme-tickets.git"));
     assert!(
@@ -188,7 +188,7 @@ fn renames_everything_on_a_local_origin() {
     assert!(!repos.contains("/demo/"), "{repos}");
     let trust = Config::load_from(&setup.machine.trust());
     assert_eq!(
-        trust.get(&tickets.join("tasks").display().to_string()),
+        trust.get(&crate::project_trust::key_of(&tickets.join("tasks"))),
         Some("acme")
     );
     let config = Config::load_from(&setup.machine.settings());
@@ -220,7 +220,7 @@ fn running_it_again_changes_nothing() {
     project(&root, SETTINGS);
     let setup = machine_with(&root, "work");
     rename(&request(&setup.dir), &setup.machine, &mut no_gh).unwrap();
-    let dir = root.join("work/acme");
+    let dir = root.join("work").join("acme");
     let before = git(&dir.join("acme-tickets"), &["rev-parse", "HEAD"]);
     let repos = fs::read_to_string(setup.machine.repos()).unwrap();
 
@@ -245,7 +245,7 @@ fn a_teammate_catches_up_with_the_same_command() {
 
     rename(&request(&theirs.dir), &theirs.machine, &mut no_gh).unwrap();
 
-    let tickets = root.join("theirs/acme/acme-tickets");
+    let tickets = root.join("theirs").join("acme").join("acme-tickets");
     assert!(git(&tickets, &["remote", "get-url", "origin"]).ends_with("acme-tickets.git"));
     let settings = board_settings::load(&Board::in_repo(&tickets));
     assert_eq!(
@@ -259,7 +259,7 @@ fn a_teammate_catches_up_with_the_same_command() {
     );
     let trust = Config::load_from(&theirs.machine.trust());
     assert_eq!(
-        trust.get(&tickets.join("tasks").display().to_string()),
+        trust.get(&crate::project_trust::key_of(&tickets.join("tasks"))),
         Some("acme")
     );
 }
@@ -342,7 +342,7 @@ fn a_project_groups_folder_keeps_its_name() {
 
     assert!(setup.dir.join("acme-tickets").is_dir(), "renamed in place");
     assert!(setup.dir.join("other-tickets").is_dir());
-    assert!(!root.join("work/acme").exists());
+    assert!(!root.join("work").join("acme").exists());
 }
 
 /// A fake `gh`: answers from `repos` (`owner/name` → id and name), records
@@ -414,7 +414,7 @@ fn on_github_each_repository_is_renamed_through_gh() {
             .any(|c| c.contains("PATCH repos/acme-org/demo-documents"))
     );
     assert!(said(&events, "isn't on GitHub"));
-    let tickets = root.join("work/acme/acme-tickets");
+    let tickets = root.join("work").join("acme").join("acme-tickets");
     assert_eq!(
         git(&tickets, &["remote", "get-url", "origin"]),
         "git@github.com:acme-org/acme-tickets.git"
