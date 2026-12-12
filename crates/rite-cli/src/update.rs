@@ -14,7 +14,7 @@ use anyhow::{Context, Result, anyhow, bail};
 use rite_lib::update::{self, Release, Version};
 use rite_lib::update_apply::{self, Applied, Fetch, Install, Step};
 
-const RELEASES: &str = "https://api.github.com/repos/kanrite/rite/releases?per_page=100";
+const RELEASES: &str = "https://api.github.com/repos/oberiworks-open/rite/releases?per_page=100";
 
 struct Net {
     agent: ureq::Agent,

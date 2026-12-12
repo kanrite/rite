@@ -6,13 +6,13 @@ Fixes go into the latest release. Older releases aren't patched: the way
 to a fix is to update, which the installer does when run again:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kanrite/rite/v5/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/oberiworks-open/rite/v5/install.sh | bash
 ```
 
 ## Reporting a vulnerability
 
 Please report it **privately**, not in a public issue: use
-[Report a vulnerability](https://github.com/kanrite/rite/security/advisories/new)
+[Report a vulnerability](https://github.com/oberiworks-open/rite/security/advisories/new)
 on the repository's Security tab. Say what you found, how to reproduce it,
 and which version (`rite --version`) and system you saw it on.
 

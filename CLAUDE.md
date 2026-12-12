@@ -2000,7 +2000,7 @@ must keep working on data a newer one has touched. So:
 Cut releases by tag: `git tag -a vX.Y.Z && git push --tags` triggers
 `release.yml`, which builds and attaches `amd-<target>.zip`. Force-move the
 major tag (`git tag -f -a vN`) and push it, since `install.sh` and the README
-`curl` URL point at `raw…/kanrite/rite/vN`.
+`curl` URL point at `raw…/oberiworks-open/rite/vN`.
 
 **When to release** is in kanrite-documents' `docs/WAYS_OF_WORKING.md`
 ("The release week"): the Tuesday macOS run, Wednesday as release day when
@@ -2031,14 +2031,17 @@ Invocation model by major (breaking changes):
   then the `AMD_*` of the same name (`renamed::var`; `settings::resolved`
   goes through it). Unchanged on purpose: the `amd-<target>.zip` asset (311). The Tauri
   identifier is `io.github.kanrite.riteui` (ticket 350; it names riteui's WebView
-  data folder, so the rename left a fresh one: the page keeps nothing in it). **The repository is `KanRite/rite`** (ticket 313, renamed from
-  `KanRite/amd` on 2026-10-27): GitHub redirects git, the web, raw files
+  data folder, so the rename left a fresh one: the page keeps nothing in it). **The repository is
+  `oberiworks-open/rite`** (ticket 419, moved from `KanRite/rite` on
+  2026-12-12; ticket 313 renamed it from `KanRite/amd`): GitHub redirects git, the web, raw files
   and the releases API from the old names, and every 4.x build's update
   check goes through that redirect, so no repository may ever be created
-  as `KanRite/amd` again. The website is `https://kanrite.com` (ticket
-  344: the Pages custom domain, verified for the org, HTTPS enforced), and
-  `kanrite.github.io/rite` redirects there; Pages didn't redirect the old
-  `/amd` address, which stopped when it redeployed.
+  as `KanRite/amd` or `KanRite/rite` again, and the empty `KanRite`
+  organisation is kept so nobody else can take the name. The website is `https://kanrite.com` (ticket
+  344: the Pages custom domain, verified for `oberiworks-open`, HTTPS
+  enforced). Pages didn't redirect the old `/amd` address, which stopped
+  when it redeployed. The Tauri identifier and the
+  `ghcr.io/kanrite/act-runner` image keep the old name.
   **Names people read say KanRite** (ticket 315): `--help`, messages,
   riteui's header and Preferences, the README and the user guide (whose
   "Coming from agile-md" section explains the old names). The MCP server
