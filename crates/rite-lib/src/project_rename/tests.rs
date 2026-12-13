@@ -100,7 +100,11 @@ fn machine_with(root: &Path, work: &str) -> Setup {
     .unwrap();
     fs::write(
         config.join("project-trust"),
-        format!("{} = demo\n", tickets.join("tasks").display()),
+        // Keyed as rite writes it: lowercased on Windows (ticket 423).
+        format!(
+            "{} = demo\n",
+            crate::project_trust::key_of(&tickets.join("tasks"))
+        ),
     )
     .unwrap();
     fs::write(
@@ -419,6 +423,42 @@ fn on_github_each_repository_is_renamed_through_gh() {
         git(&tickets, &["remote", "get-url", "origin"]),
         "git@github.com:acme-org/acme-tickets.git"
     );
+}
+
+#[test]
+fn a_run_that_stops_part_way_says_what_it_did() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(tmp.path()).unwrap();
+    let setup = on_github(&root);
+    let mut fake = FakeGh {
+        repos: vec![
+            ("acme-org/demo-tickets", "1", "demo-tickets"),
+            ("acme-org/demo-documents", "2", "demo-documents"),
+        ],
+        calls: Vec::new(),
+    };
+
+    // GitHub refuses the second rename, after the first.
+    let error = rename(
+        &request(&setup.dir),
+        &setup.machine,
+        &mut |args: &[&str]| {
+            if args.contains(&"PATCH") && args[3].ends_with("demo-documents") {
+                anyhow::bail!("HTTP 403");
+            }
+            fake.call(args)
+        },
+    )
+    .unwrap_err()
+    .to_string();
+
+    assert!(error.contains("HTTP 403"), "{error}");
+    assert!(error.contains("done before it stopped:"), "{error}");
+    assert!(
+        error.contains("renamed acme-org/demo-tickets to acme-org/acme-tickets"),
+        "{error}"
+    );
+    assert!(error.contains("run the same command again"), "{error}");
 }
 
 #[test]

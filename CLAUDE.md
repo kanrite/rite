@@ -261,7 +261,12 @@ redundant. Their history is in git if it is ever wanted again.
   `ui.board`; shared with ticket 412's move), `.current-project` and the
   `CLAUDE.md` stub. All checks run before any change; every step looks
   first, so a re-run resumes and a **teammate runs the same command** to
-  catch up. `project_trust::check_at` accepts a change whose `renamed-from`
+  catch up. Windows won't rename a folder a process is working in, so
+  rite steps out of the holding folder first; if something else holds it,
+  the rest is done and the last line says how to finish. A run that fails
+  part-way lists what it did (ticket 428; `rite-cli/tests/project_rename.rs`
+  runs it from inside the folder). Trust keys are matched as `key_of`
+  writes them (ticket 423). `project_trust::check_at` accepts a change whose `renamed-from`
   is the name last seen; doctor's `project-renamed` names the command for
   an `X-tickets` whose board says it was renamed from `X`. GitHub's
   redirect is recognised by comparing repository ids. Declared code
