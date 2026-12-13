@@ -165,8 +165,17 @@ fn committed(
 }
 
 #[tauri::command]
-async fn load_board(window: tauri::WebviewWindow) -> Result<rite_ui_model::Board> {
-    titled(&window, blocking(|| Project::open()?.summary()).await)
+async fn load_board(window: tauri::WebviewWindow) -> Result<Option<rite_ui_model::Board>> {
+    let found = blocking(|| {
+        Project::open_if_any()?
+            .map(|project| project.summary())
+            .transpose()
+    })
+    .await?;
+    match found {
+        Some(board) => titled(&window, Ok(board)).map(Some),
+        None => Ok(None),
+    }
 }
 
 /// A window's title for the project it shows: `<project> — riteui`, so two

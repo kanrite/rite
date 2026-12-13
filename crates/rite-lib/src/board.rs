@@ -209,6 +209,25 @@ impl Board {
     }
 }
 
+/// [`Board::discover`]'s answer where there is no board to find: not a
+/// fault to a front end with somewhere else to go, such as riteui's landing
+/// page (ticket 430), unlike every other reason a board won't open.
+#[derive(Debug)]
+pub struct NoBoardHere;
+
+impl std::fmt::Display for NoBoardHere {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "not inside a git repository, and no project board among this directory's own \
+             subdirectories either (KanRite boards live at <repo>/{})",
+            dir_name()
+        )
+    }
+}
+
+impl std::error::Error for NoBoardHere {}
+
 impl Board {
     /// Where the board *would* live for the current directory. Does not
     /// require it to exist — `rite init` needs the path before the directory.
@@ -293,11 +312,7 @@ impl Board {
         let cwd = env::current_dir().context("reading the current directory")?;
         match crate::current_project::pick(&cwd, true)? {
             Some(only) => Ok(Board::in_repo(&only)),
-            None => bail!(
-                "not inside a git repository, and no project board among this directory's own \
-                 subdirectories either (KanRite boards live at <repo>/{})",
-                dir_name()
-            ),
+            None => Err(NoBoardHere.into()),
         }
     }
 

@@ -53,7 +53,8 @@ struct PathArgs<'a> {
     path: &'a str,
 }
 
-pub async fn load_board() -> Result<Board, String> {
+/// `None` where riteui wasn't started in a project (ticket 430).
+pub async fn load_board() -> Result<Option<Board>, String> {
     call("load_board", &NoArgs {}).await
 }
 

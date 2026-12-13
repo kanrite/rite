@@ -178,7 +178,15 @@ impl Ctx {
     pub fn reload(self) {
         spawn_local(async move {
             match api::load_board().await {
-                Ok(board) => self.board.set(Some(board)),
+                Ok(Some(board)) => self.board.set(Some(board)),
+                // No project yet is the landing page's ordinary start; one
+                // that has gone from under the page is said.
+                Ok(None) => {
+                    if self.board.with_untracked(Option::is_some) {
+                        self.error
+                            .set(Some("this project's board isn't there any more".into()));
+                    }
+                }
                 Err(e) => self.error.set(Some(e)),
             }
         });
