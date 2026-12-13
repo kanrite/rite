@@ -2040,8 +2040,9 @@ Invocation model by major (breaking changes):
   organisation is kept so nobody else can take the name. The website is `https://kanrite.com` (ticket
   344: the Pages custom domain, verified for `oberiworks-open`, HTTPS
   enforced). Pages didn't redirect the old `/amd` address, which stopped
-  when it redeployed. The Tauri identifier and the
-  `ghcr.io/kanrite/act-runner` image keep the old name.
+  when it redeployed. The Tauri identifier keeps the
+  old name; the `act` runner image is `ghcr.io/oberiworks-open/act-runner`
+  (ticket 427).
   **Names people read say KanRite** (ticket 315): `--help`, messages,
   riteui's header and Preferences, the README and the user guide (whose
   "Coming from agile-md" section explains the old names). The MCP server
