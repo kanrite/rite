@@ -1066,6 +1066,9 @@ redundant. Their history is in git if it is ever wanted again.
   `.settings`. Admin → Columns: Moves select, extra moves (× and Allow),
   New tickets land in, Reset to standard (with a confirm). The MCP
   `board` says the flow and landing column.
+  Finding nothing from outside any repository is `board::NoBoardHere`,
+  which riteui's `load_board` answers as no board rather than an error
+  (ticket 430).
 - `Board::find(<ref>)` resolves a numeric id or a unique slug substring to one
   task (errors on 0 or >1 matches).
 - `Board::move_task()` uses `git mv` for tracked files (history follows the

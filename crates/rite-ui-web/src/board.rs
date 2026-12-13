@@ -780,7 +780,7 @@ fn OpenEpicColumn(repo: String, name: String) -> impl IntoView {
                     // The board first, so the column reopens under the new
                     // name rather than closing for a group it can't find.
                     match api::load_board().await {
-                        Ok(board) => ctx.board.set(Some(board)),
+                        Ok(board) => ctx.board.set(board),
                         Err(e) => ctx.error.set(Some(e)),
                     }
                     ctx.open_epic.set(Some((repo, to.trim().to_string())));

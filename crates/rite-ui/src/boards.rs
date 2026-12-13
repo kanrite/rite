@@ -7,7 +7,7 @@
 use std::path::Path;
 use std::sync::{Mutex, OnceLock};
 
-use rite_lib::board::{Board, Column, Kind};
+use rite_lib::board::{Board, Column, Kind, NoBoardHere};
 use rite_lib::board_settings;
 use rite_lib::current_project;
 use rite_lib::group::{GROUP_FILE, State};
@@ -59,6 +59,15 @@ impl Project {
             unregistered: found.unregistered,
             identity: found.identity,
         })
+    }
+
+    /// [`Project::open`], or `None` where there is no project to open: the
+    /// landing page's ordinary start, not an error (ticket 430).
+    pub fn open_if_any() -> Result<Option<Project>> {
+        match Board::discover() {
+            Err(e) if e.is::<NoBoardHere>() => Ok(None),
+            _ => Project::open().map(Some),
+        }
     }
 
     /// The projects in the folder this one's tickets repository sits in,
