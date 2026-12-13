@@ -5,6 +5,9 @@
 //! or just by typing `riteui`. Everything it does goes through the library,
 //! so the command line and the board remain one implementation.
 
+// No terminal opens with it on Windows (ticket 429).
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 use std::process::ExitCode;
 
 const USAGE: &str = "\
@@ -27,6 +30,13 @@ fn main() -> ExitCode {
     // everyone tries anyway are cheaper to answer here than to pull a parser
     // in for.
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // Before anything prints or starts another program.
+    #[cfg(windows)]
+    if args.is_empty() {
+        rite_ui::console::hidden();
+    } else {
+        rite_ui::console::attach_parent();
+    }
     // Run as `amdui`, the shim of the old name (ticket 309): said once a day.
     rite_lib::renamed::when_run_by_old_name();
     // The machine folders' new name (ticket 310), once.

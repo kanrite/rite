@@ -390,7 +390,10 @@ redundant. Their history is in git if it is ever wanted again.
   `C:/…`) as a path on Windows, as git does, not a host `C`. riteui opens
   links with `rundll32 url.dll,FileProtocolHandler` (not `cmd /c start`,
   which splits at `&`) and runs the editor command through `cmd /C`
-  (`raw_arg`, no console window, own process group). `exe_watch`'s inode
+  (`raw_arg`, no console window, own process group). riteui is a window
+  program (`windows_subsystem`, ticket 429) with an invisible console its
+  children inherit (`console.rs`), so none opens a window of its own; git
+  and ssh ask in a dialog, the terminal panel still in the terminal. `exe_watch`'s inode
   is 0 off Unix; modified time and size still show a replaced program.
   **Checking a Windows build here:** `rustup target add
   x86_64-pc-windows-gnu`, the `gcc-mingw-w64-x86-64` package (ring's C),
