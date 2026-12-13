@@ -5,6 +5,8 @@
 //! ticket, git or settings logic here of its own.
 
 mod boards;
+#[cfg(windows)]
+pub mod console;
 mod documents;
 mod exe_watch;
 mod speech;
@@ -4056,14 +4058,15 @@ fn spawn_detached(command: &str, dir: &std::path::Path) -> std::io::Result<()> {
     use std::os::windows::process::CommandExt;
     const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let mut child = std::process::Command::new("cmd")
-        .raw_arg(format!("/C {command} \"{}\"", dir.display()))
+    let mut cmd = std::process::Command::new("cmd");
+    cmd.raw_arg(format!("/C {command} \"{}\"", dir.display()))
         .current_dir(dir)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
-        .creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW)
-        .spawn()?;
+        .creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
+    console::leave_out_of(&mut cmd);
+    let mut child = cmd.spawn()?;
     std::thread::spawn(move || {
         let _ = child.wait();
     });

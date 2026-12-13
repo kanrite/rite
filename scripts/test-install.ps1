@@ -43,8 +43,10 @@ $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\KanRite'
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'KanRite.lnk'
 function UserPath { (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames') -split ';' }
 
+# riteui is a window program (ticket 429): PowerShell waits for one, and
+# gets its output, only when it's piped on.
 Check 'rite.exe and riteui.exe are installed and run' {
-    (& $rite --version) -match '^rite ' -and (& (Join-Path $dir 'riteui.exe') --version) -match '^riteui '
+    (& $rite --version) -match '^rite ' -and (& (Join-Path $dir 'riteui.exe') --version | Out-String) -match '^riteui '
 }
 Check 'amd.exe, the 4.x name, runs rite and says it is now rite' {
     $out = & (Join-Path $dir 'amd.exe') --version 2>&1 | Out-String
@@ -84,7 +86,7 @@ $env:AMD_UPDATE_RELEASES = 'file://' + ($list -replace '\\', '/')
 Check 'rite update replaces the running rite.exe and riteui.exe, keeping the ones before, and refreshes the amd.exe copy' {
     $out = & $rite update 2>&1 | Out-String
     Write-Host $out.Trim()
-    (& $rite --version) -eq 'rite 9.9.9' -and (& (Join-Path $dir 'riteui.exe') --version) -eq 'riteui 9.9.9' -and
+    (& $rite --version) -eq 'rite 9.9.9' -and (& (Join-Path $dir 'riteui.exe') --version | Out-String).Trim() -eq 'riteui 9.9.9' -and
         (Test-Path -LiteralPath "$rite.previous") -and
         (& (Join-Path $dir 'amd.exe') --version 2>$null) -eq 'rite 9.9.9'
 }

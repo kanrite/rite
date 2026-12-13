@@ -51,5 +51,9 @@ serde_json.workspace = true
 tauri.workspace = true
 time.workspace = true
 
+# The invisible console git and ssh inherit (ticket 429).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = ["Win32_System_Console"] }
+
 [dev-dependencies]
 tempfile.workspace = true

@@ -179,6 +179,7 @@ impl Session {
         #[cfg(windows)]
         let options = {
             let mut options = options;
+            crate::console::ask_in_the_terminal(&mut options.env);
             if let Some(path) = powershell_modules {
                 options.env.insert("PSModulePath".to_string(), path);
             }
