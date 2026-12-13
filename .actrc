@@ -10,7 +10,7 @@
 # Without a -P line act asks on first run, and its "Large" option is
 # catthehacker/ubuntu:full-*, ~18GB compressed. "Micro" is node:*-slim, which
 # has no sudo, and jobs that need it fail on that image alone.
--P ubuntu-latest=ghcr.io/kanrite/act-runner:1
+-P ubuntu-latest=ghcr.io/oberiworks-open/act-runner:1
 
 # This machine is x86_64, so linux/amd64 is native and nothing is emulated.
 # Kept explicit so the image doesn't silently change on an arm64 machine.
