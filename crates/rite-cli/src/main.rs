@@ -2556,10 +2556,7 @@ fn cmd_relink(board: &Board, reference: &str, to: &[String], old: &str, new: &st
 /// or else the first on `PATH`. The board is its own program (Tauri), so
 /// `rite` carries no window stack (ticket 084).
 fn cmd_gui() -> Result<()> {
-    let beside = env::current_exe()
-        .ok()
-        .and_then(|exe| exe.parent().map(|dir| dir.join("riteui")))
-        .filter(|path| path.is_file());
+    let beside = env::current_exe().ok().and_then(|exe| riteui_beside(&exe));
     let program = beside.unwrap_or_else(|| PathBuf::from("riteui"));
     match Command::new(&program).status() {
         Ok(status) if status.success() => Ok(()),
@@ -2570,6 +2567,15 @@ fn cmd_gui() -> Result<()> {
         ),
         Err(err) => Err(err).context("starting riteui"),
     }
+}
+
+/// The `riteui` in `rite`'s own folder, under the name it has on this
+/// platform (`riteui.exe` on Windows, ticket 431).
+fn riteui_beside(rite: &Path) -> Option<PathBuf> {
+    let path = rite
+        .parent()?
+        .join(format!("riteui{}", env::consts::EXE_SUFFIX));
+    path.is_file().then_some(path)
 }
 
 /// Move a ticket and say so. The wording is the CLI's, not the library's —
@@ -5049,5 +5055,22 @@ fn parse_key_value(raw: &str) -> Result<(String, String), String> {
     match raw.split_once('=') {
         Some((key, value)) if !key.is_empty() => Ok((key.to_string(), value.to_string())),
         _ => Err(format!("expected KEY=VALUE, got '{raw}'")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn riteui_is_found_beside_rite_under_this_platforms_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let rite = dir.path().join("rite");
+        assert_eq!(riteui_beside(&rite), None);
+        let riteui = dir
+            .path()
+            .join(format!("riteui{}", env::consts::EXE_SUFFIX));
+        std::fs::write(&riteui, "").unwrap();
+        assert_eq!(riteui_beside(&rite), Some(riteui));
     }
 }
