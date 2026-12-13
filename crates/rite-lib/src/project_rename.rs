@@ -31,7 +31,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 
 use crate::board::Board;
 use crate::board_settings::{self, validate_project_name};
@@ -106,8 +106,30 @@ impl Repo {
 }
 
 /// Renames the project as `request` says, with `gh` for GitHub
-/// ([`crate::new_repo::gh`] for real) and this `machine`'s records.
+/// ([`crate::new_repo::gh`] for real) and this `machine`'s records. A run
+/// that stops part-way says what it had done (ticket 428).
 pub fn rename(request: &Request, machine: &Machine, gh: Gh) -> Result<Vec<Event>> {
+    let mut events = Vec::new();
+    let Err(error) = carry_out(request, machine, gh, &mut events) else {
+        return Ok(events);
+    };
+    let done: Vec<String> = events
+        .iter()
+        .filter_map(|event| match event {
+            Event::Info(text) => Some(format!("  {text}")),
+            Event::Warn(_) => None,
+        })
+        .collect();
+    if done.is_empty() {
+        return Err(error);
+    }
+    Err(anyhow!(
+        "{error:#}\ndone before it stopped:\n{}\nput that right, then run the same command again to finish",
+        done.join("\n")
+    ))
+}
+
+fn carry_out(request: &Request, machine: &Machine, gh: Gh, events: &mut Vec<Event>) -> Result<()> {
     let Request {
         old,
         new,
@@ -121,7 +143,6 @@ pub fn rename(request: &Request, machine: &Machine, gh: Gh) -> Result<Vec<Event>
     }
     let dir = dunce::canonicalize(&request.dir)
         .with_context(|| format!("{} doesn't exist", request.dir.display()))?;
-    let mut events = Vec::new();
 
     // 1. Checks: nothing is changed until all of them pass.
     let tickets = find_tickets(&dir, old, new)?;
@@ -204,7 +225,7 @@ pub fn rename(request: &Request, machine: &Machine, gh: Gh) -> Result<Vec<Event>
             && repo.action != Action::Missing
             && let Some(clone) = &repo.clone
         {
-            point_origin(clone, &from, &to, &mut events)?;
+            point_origin(clone, &from, &to, events)?;
         }
     }
     if forge == Forge::None && !local_only && git::remote_url(&tickets).is_none() {
@@ -239,7 +260,9 @@ pub fn rename(request: &Request, machine: &Machine, gh: Gh) -> Result<Vec<Event>
         }
     }
 
-    // 4. The folders.
+    // 4. The folders. Windows won't rename a folder a process is working
+    // in, rite's own included (ticket 428).
+    step_out_of(&dir);
     for repo in &repos {
         let to = dir.join(repo.new_name(new));
         if let Some(clone) = &repo.clone
@@ -255,13 +278,27 @@ pub fn rename(request: &Request, machine: &Machine, gh: Gh) -> Result<Vec<Event>
         }
     }
     let mut final_dir = dir.clone();
-    if let Some(renamed) = rename_holding_folder(&dir, old, new)? {
-        events.push(info(format!(
-            "moved {} to {} (cd there: this shell's folder is gone)",
-            dir.display(),
-            renamed.display()
-        )));
-        final_dir = renamed;
+    // Said last, where it's seen.
+    let mut left_to_do = None;
+    match rename_holding_folder(&dir, old, new) {
+        Ok(Some(renamed)) => {
+            events.push(info(format!(
+                "moved {} to {} (cd there: this shell's folder is gone)",
+                dir.display(),
+                renamed.display()
+            )));
+            final_dir = renamed;
+        }
+        Ok(None) => {}
+        // Something else has it open. The rest is done, so carry on.
+        Err(error) => {
+            left_to_do = Some(Event::Warn(format!(
+                "{error:#}\n{} keeps its name: something is working in it (a terminal or an editor?). \
+             Everything else is renamed. To finish: close that, rename the folder to {new}, \
+             then run `rite project rename {old} {new}` inside it",
+                dir.display()
+            )))
+        }
     }
     // Every place the project's folders may have been, so the records follow
     // whether the folders moved now or in an earlier run; and a run after the
@@ -328,7 +365,20 @@ pub fn rename(request: &Request, machine: &Machine, gh: Gh) -> Result<Vec<Event>
     events.push(info(format!(
         "renamed {old} to {new}; an open riteui needs reopening, and teammates run `rite project rename {old} {new}` after their next pull"
     )));
-    Ok(events)
+    events.extend(left_to_do);
+    Ok(())
+}
+
+/// Moves this process out of `dir`, when it's working in it, so the folders
+/// there can be renamed.
+fn step_out_of(dir: &Path) {
+    let inside = std::env::current_dir()
+        .and_then(dunce::canonicalize)
+        .is_ok_and(|here| here.starts_with(dir));
+    if inside && let Some(parent) = dir.parent() {
+        // If it can't, the rename says why.
+        let _ = std::env::set_current_dir(parent);
+    }
 }
 
 fn info(text: String) -> Event {
@@ -587,9 +637,16 @@ pub fn relocate(
     let trust_path = machine.trust();
     let mut trust = Config::load_from(&trust_path);
     let keys: Vec<String> = trust.keys().map(str::to_string).collect();
+    // Compared as the keys are written, which on Windows is without case
+    // (ticket 423).
+    let as_keyed = |path: &Path| PathBuf::from(crate::project_trust::key_of(path));
+    let keyed: Vec<(PathBuf, PathBuf)> = moves
+        .iter()
+        .map(|(from, to)| (as_keyed(from), to.clone()))
+        .collect();
     let mut any = false;
     for key in keys {
-        let Some(to) = map_path(Path::new(&key), moves) else {
+        let Some(to) = map_path(&as_keyed(Path::new(&key)), &keyed) else {
             continue;
         };
         let value = trust.get(&key).unwrap_or_default().to_string();

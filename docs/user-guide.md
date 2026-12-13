@@ -798,6 +798,11 @@ alone, for repositories renamed some other way. Code repositories the
 project declares keep their names; rename one on GitHub and `rite register`
 its clone. Afterwards `cd` to the new folder, and reopen riteui.
 
+On **Windows**, a folder can't be renamed while a terminal or an editor is
+working in it, such as a Command Prompt open there. Then
+everything else is renamed and rite says so: close what has the folder open,
+rename it yourself, and run the same command again inside it.
+
 **Teammates** run the same command after their next pull. Their rite sees
 the board was renamed (`renamed-from` in its settings) and accepts it,
 and `rite doctor` names the command until they do. Builds before this
